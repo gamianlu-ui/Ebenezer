@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Estado local do servidor (API do Muse) — nunca versionar: contém os
+# lançamentos financeiros. O arquivo é data/muse-state.json.
+data/

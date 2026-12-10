@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
+import { registerMuseApi } from "./server/museApi";
 
 const SYSTEM_INSTRUCTION = `Você é o Tesoureiro Sênior da Igreja de Deus Missionária.
 Sua missão é realizar a TRANSCRIÇÃO COMPLETA de lançamentos financeiros.
@@ -74,6 +75,9 @@ async function startServer() {
 
   // Use increased body limit to support document base64 uploads safely
   app.use(express.json({ limit: '20mb' }));
+
+  // API do Muse (Relatório Financeiro IDM) — ver server/museApi.ts
+  registerMuseApi(app);
 
   // API Endpoints
   // Endpoint to parse direct/voice input

@@ -12,6 +12,7 @@ import { ChurchReport } from './components/ChurchReport';
 import { InputBar } from './components/InputBar';
 import { HelpSystem } from './components/HelpSystem';
 import { parseDocument, parseTransactionInput } from './services/geminiService';
+import { fetchMuseSync, pushMuseSync, type MuseSyncState } from './services/museSync';
 import { AnimatePresence } from 'motion/react';
 
 const DEFAULT_LOGO = "https://i.ibb.co/C3yvWq8p/idm-logo.png";
@@ -171,6 +172,25 @@ export default function App() {
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+
+  // --- Sincronização com o servidor (API do Muse) ---
+  // O estado canônico fica no servidor. `museServerVersionRef` guarda a
+  // última versão vista; `museApplyingServerRef` evita que um estado vindo
+  // do servidor seja reenviado de volta (anti-loop).
+  const museServerVersionRef = useRef(0);
+  const museApplyingServerRef = useRef(false);
+  const museSyncReadyRef = useRef(false);
+  const musePushTimerRef = useRef<any>(null);
+
+  const applyMuseServerState = (s: MuseSyncState) => {
+    museApplyingServerRef.current = true;
+    museServerVersionRef.current = s.version;
+    setTransactions(s.transactions);
+    setMonth(s.month);
+    setYear(String(s.year));
+    setPrevBalance(String(s.previousBalance ?? 0));
+    if (s.logo) setLogo(s.logo);
+  };
 
   const persistSlots = (slotsList: { equation: string; display: string; name?: string }[]) => {
     localStorage.setItem('idm_calc_slots_v3', JSON.stringify(slotsList));
@@ -364,7 +384,76 @@ export default function App() {
     localStorage.setItem('idm_v14_pro_sync', JSON.stringify({
       transactions, month, year, prevBalance, logo
     }));
+    // Envia o estado local ao servidor (com debounce), salvo quando o
+    // estado veio do próprio servidor (nesse caso só salva local).
+    if (!museSyncReadyRef.current || museApplyingServerRef.current) {
+      museApplyingServerRef.current = false;
+      return;
+    }
+    if (musePushTimerRef.current) clearTimeout(musePushTimerRef.current);
+    const snapshot = { transactions, month, year, prevBalance, logo };
+    musePushTimerRef.current = setTimeout(() => {
+      const version = museServerVersionRef.current;
+      pushMuseSync(version, {
+        month: snapshot.month,
+        year: snapshot.year,
+        previousBalance: parseFloat(snapshot.prevBalance) || 0,
+        logo: snapshot.logo,
+        transactions: snapshot.transactions,
+      }).then((result) => {
+        if (result.ok && typeof result.version === 'number') {
+          museServerVersionRef.current = result.version;
+        } else if (result.conflict) {
+          applyMuseServerState(result.conflict);
+        }
+      });
+    }, 800);
+    return () => {
+      if (musePushTimerRef.current) clearTimeout(musePushTimerRef.current);
+    };
   }, [transactions, month, year, prevBalance, logo]);
+
+  // Carrega o estado do servidor ao abrir e busca atualizações (polling),
+  // para que um lançamento enviado pelo Muse apareça na tela sem recarregar.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const server = await fetchMuseSync();
+      if (cancelled || !server) return;
+      museSyncReadyRef.current = true;
+      if (server.version > 0) {
+        // Servidor é canônico: adota o estado dele.
+        applyMuseServerState(server);
+      } else if (transactions.length > 0) {
+        // Servidor vazio e tela com dados: semeia o servidor com os dados locais.
+        const result = await pushMuseSync(0, {
+          month, year,
+          previousBalance: parseFloat(prevBalance) || 0,
+          logo, transactions,
+        });
+        if (result.ok && typeof result.version === 'number') {
+          museServerVersionRef.current = result.version;
+        } else if (result.conflict) {
+          applyMuseServerState(result.conflict);
+        }
+      } else {
+        museServerVersionRef.current = 0;
+      }
+    };
+    load();
+    const interval = setInterval(async () => {
+      const server = await fetchMuseSync();
+      if (cancelled || !server) return;
+      if (server.version > museServerVersionRef.current) {
+        applyMuseServerState(server);
+      }
+    }, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (showAddTransactionModal) {
