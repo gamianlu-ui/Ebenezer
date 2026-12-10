@@ -71,7 +71,7 @@ function getGeminiClient(): GoogleGenAI {
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   // Use increased body limit to support document base64 uploads safely
   app.use(express.json({ limit: '20mb' }));

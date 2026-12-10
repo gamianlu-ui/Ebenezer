@@ -1,0 +1,19 @@
+# Render Blueprint — Relatório Financeiro IDM
+# No painel do Render: New > Blueprint, escolha o repositório gamianlu-ui/Ebenezer.
+# Depois configure as variáveis de ambiente no serviço (Environment):
+#   MUSE_API_KEY   — obrigatória, chave Bearer da API do Muse (gere uma longa e guarde)
+#   GEMINI_API_KEY — opcional, só para os recursos de voz/documento do app
+#   NODE_ENV       — production
+# O plano free desliga o serviço sem uso e o disco é efêmero: se o servidor
+# reiniciar, o estado volta vazio e a tela semeia o servidor com os dados do
+# navegador ao abrir (o app já faz isso sozinho).
+services:
+  - type: web
+    name: relatorio-financeiro-idm
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
