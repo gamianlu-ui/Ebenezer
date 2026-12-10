@@ -26,3 +26,6 @@ dist-ssr
 # Estado local do servidor (API do Muse) — nunca versionar: contém os
 # lançamentos financeiros. O arquivo é data/muse-state.json.
 data/
+
+# Gerado no build a partir de scripts/logo-base64.txt
+public/logo-igreja.jpg

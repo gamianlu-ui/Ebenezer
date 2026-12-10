@@ -1,5 +1,5 @@
 {
-  "name": "relatório-financeiro-idm",
+  "name": "relat\u00f3rio-financeiro-idm",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "tsc --noEmit",
     "android:build": "vite build && npx cap sync android",
-    "android:sync": "npx cap sync android"
+    "android:sync": "npx cap sync android",
+    "prebuild": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.4",

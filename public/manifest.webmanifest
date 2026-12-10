@@ -1,0 +1,17 @@
+{
+  "name": "Relatório Financeiro IDM",
+  "short_name": "Financeiro IDM",
+  "description": "Relatório financeiro da Igreja de Deus Missionária",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "/logo-igreja.jpg",
+      "sizes": "720x627",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
